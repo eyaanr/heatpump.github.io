@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Heat Pump + Solar Savings Calculator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.4;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #0f172a;
+      color: #e5e7eb;
+    }
+
+    .card {
+      max-width: 600px;
+      margin: 0 auto;
+      background: #020617;
+      border-radius: 16px;
+      padding: 18px 16px 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+      border: 1px solid #1f2937;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      text-align: center;
+      color: #9ca3af;
+      margin-bottom: 14px;
+    }
+
+    .row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .row {
+        flex-direction: row;
+      }
+    }
+
+    .field {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 10px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: #d1d5db;
+      margin-bottom: 2px;
+    }
+
+    input[type="number"] {
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid #374151;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input[type="number"]:focus {
+      border-color: #22c55e;
+      box-shadow: 0 0 0 1px #22c55e33;
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: none;
+      margin-top: 4px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #022c22;
+      font-weight: 600;
+      font-size: 0.98rem;
+      cursor: pointer;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+      filter: brightness(0.95);
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin: 12px 0 4px;
+      color: #a5b4fc;
+    }
+
+    .results {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed #374151;
+      font-size: 0.9rem;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 4px 10px;
+      margin-top: 4px;
+    }
+
+    .label-sm {
+      color: #9ca3af;
+    }
+
+    .value-sm {
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .savings {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(34, 197, 94, 0.08);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .savings-main {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #bbf7d0;
+    }
+
+    .savings-sub {
+      font-size: 0.8rem;
+      color: #6ee7b7;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: rgba(15, 118, 110, 0.35);
+      color: #a5f3fc;
+      margin-bottom: 6px;
+    }
+
+    .toggle-advanced {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      text-align: center;
+      margin-top: 8px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .advanced {
+      display: none;
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #020617;
+      border: 1px dashed #374151;
+    }
+
+    .note {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    .negative {
+      color: #fecaca;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Heat Pump + Solar Savings</h1>
+    <div class="subtitle">
+      Estimate how much a dual-fuel heat pump plus solar can cut a gas heating bill.
+    </div>
+
+    <!-- GAS INPUTS -->
+    <div class="section-title">1. Current gas heating</div>
+    <div class="row">
+      <div class="field">
+        <label for="gasGJ">Gas consumption (GJ per year)</label>
+        <input id="gasGJ" type="number" step="0.1" value="120" />
+        <div class="hint">From your gas bill (annual total).</div>
+      </div>
+      <div class="field">
+        <label for="gasRate">Gas rate ($/GJ, all-in)</label>
+        <input id="gasRate" type="number" step="0.01" value="5.50" />
+        <div class="hint">Include delivery & fees for a true bill cost.</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="afue">Furnace efficiency AFUE (%)</label>
+        <input id="afue" type="number" step="1" value="95" />
+        <div class="hint">Newer high-efficiency furnace ≈ 92–97%.</div>
+      </div>
+    </div>
+
+    <!-- HEAT PUMP & POWER -->
+    <div class="section-title">2. Heat pump & electricity</div>
+    <div class="row">
+      <div class="field">
+        <label for="seer">Heat pump SEER rating</label>
+        <input id="seer" type="number" step="1" value="18" />
+        <div class="hint">From the equipment spec sheet (e.g. 16–20).</div>
+      </div>
+      <div class="field">
+        <label for="elecRate">Electricity rate ($/kWh, all-in)</label>
+        <input id="elecRate" type="number" step="0.01" value="0.17" />
+        <div class="hint">Total $/kWh including fees.</div>
+      </div>
+    </div>
+
+    <!-- SOLAR -->
+    <div class="section-title">3. Solar system</div>
+    <div class="row">
+      <div class="field">
+        <label for="solarKW">Solar size (kW DC)</label>
+        <input id="solarKW" type="number" step="0.1" value="8" />
+        <div class="hint">Total size of the solar array you’re looking at.</div>
+      </div>
+      <div class="field">
+        <label for="solarKWHperKW">Annual kWh per kW</label>
+        <input id="solarKWHperKW" type="number" step="10" value="1300" />
+        <div class="hint">Typical Alberta value ≈ 1200–1400.</div>
+      </div>
+    </div>
+
+    <!-- ADVANCED OPTIONS -->
+    <div class="toggle-advanced" onclick="toggleAdvanced()">Show advanced options</div>
+    <div class="advanced" id="advancedBox">
+      <div class="field">
+        <label for="hpFraction">Heat pump share of heating load (0–1)</label>
+        <input id="hpFraction" type="number" step="0.05" value="0.6" />
+        <div class="hint">0.60 = heat pump covers 60% of annual heat, gas handles the coldest hours.</div>
+      </div>
+      <div class="field">
+        <label for="heatingHours">Heating hours per year</label>
+        <input id="heatingHours" type="number" step="100" value="5000" />
+        <div class="hint">For average Alberta homes, ~5000 hours needing heat per year.</div>
+      </div>
+    </div>
+
+    <!-- BUTTON -->
+    <button class="btn" onclick="calculate()">Calculate savings</button>
+
+    <!-- RESULTS -->
+    <div class="results" id="results" style="display:none;">
+      <div class="badge" id="hpUsageBadge"></div>
+
+      <div class="savings">
+        <div class="savings-main" id="savingsText"></div>
+        <div class="savings-sub" id="savingsSub"></div>
+      </div>
+
+      <div class="section-title">Bill breakdown</div>
+      <div class="results-grid">
+        <div class="label-sm">Gas-only heating cost</div>
+        <div class="value-sm" id="baselineCost"></div>
+
+        <div class="label-sm">New gas cost (with HP)</div>
+        <div class="value-sm" id="gasCostHP"></div>
+
+        <div class="label-sm">HP electricity (if all from grid)</div>
+        <div class="value-sm" id="hpElecCostNoSolar"></div>
+
+        <div class="label-sm">Solar production</div>
+        <div class="value-sm" id="solarKWh"></div>
+
+        <div class="label-sm">HP load covered by solar</div>
+        <div class="value-sm" id="solarCoverage"></div>
+
+        <div class="label-sm">HP electricity cost after solar</div>
+        <div class="value-sm" id="hpElecCostAfterSolar"></div>
+
+        <div class="label-sm">Total new heating cost</div>
+        <div class="value-sm" id="totalNewCost"></div>
+      </div>
+
+      <div class="section-title">Efficiency details</div>
+      <div class="results-grid">
+        <div class="label-sm">Seasonal heating COP (AB-adjusted)</div>
+        <div class="value-sm" id="copHeat"></div>
+
+        <div class="label-sm">Break-even COP vs gas</div>
+        <div class="value-sm" id="copBreak"></div>
+
+        <div class="label-sm">Heat handled by heat pump</div>
+        <div class="value-sm" id="hpShare"></div>
+
+        <div class="label-sm">HP electricity use</div>
+        <div class="value-sm" id="hpKWh"></div>
+
+        <div class="label-sm">Average HP power draw</div>
+        <div class="value-sm" id="avgKW"></div>
+      </div>
+
+      <div class="note">
+        This is a simplified estimate based on Alberta-style winters and a dual-fuel setup
+        that switches to gas when the heat pump would be more expensive to run.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleAdvanced() {
+      const box = document.getElementById('advancedBox');
+      const toggle = document.querySelector('.toggle-advanced');
+      const isHidden = box.style.display === '' || box.style.display === 'none';
+      box.style.display = isHidden ? 'block' : 'none';
+      toggle.textContent = isHidden ? 'Hide advanced options' : 'Show advanced options';
+    }
+
+    function formatMoney(val) {
+      if (isNaN(val)) return '-';
+      return '$' + val.toFixed(2);
+    }
+
+    function formatKWh(val) {
+      if (isNaN(val)) return '-';
+      return val.toFixed(0) + ' kWh';
+    }
+
+    function formatPercent(val) {
+      if (isNaN(val)) return '-';
+      return (val * 100).toFixed(0) + '%';
+    }
+
+    function calculate() {
+      const gasGJ = parseFloat(document.getElementById('gasGJ').value);
+      const gasRate = parseFloat(document.getElementById('gasRate').value);
+      const afue = parseFloat(document.getElementById('afue').value);
+      const seer = parseFloat(document.getElementById('seer').value);
+      const elecRate = parseFloat(document.getElementById('elecRate').value);
+      const solarKW = parseFloat(document.getElementById('solarKW').value);
+      const solarKWHperKW = parseFloat(document.getElementById('solarKWHperKW').value);
+      const hpFraction = parseFloat(document.getElementById('hpFraction').value || 0.6);
+      const heatingHours = parseFloat(document.getElementById('heatingHours').value || 5000);
+
+      if (!gasGJ || !gasRate || !afue || !seer || !elecRate || !solarKW || !solarKWHperKW) {
+        alert('Please fill in all main fields.');
+        return;
+      }
+
+      const GJ_TO_KWH = 277.78;
+      const eta_f = afue / 100.0;
+
+      // SEER → EER → COPcool → COPheat (AB-adjusted)
+      const eer = -0.02 * seer ** 2 + 1.12 * seer;
+      const cop_cool = eer / 3.412;
+      const cop_heat = cop_cool * 0.8;
+
+      // Break-even COP vs gas
+      const cop_break = (GJ_TO_KWH * elecRate * eta_f) / gasRate;
+      const effective_hp_frac = cop_heat > cop_break ? hpFraction : 0;
+
+      // Heating load
+      const useful_heat_GJ = gasGJ * eta_f;
+      const baseline_cost = gasGJ * gasRate;
+
+      // Split load
+      const hp_heat_GJ = useful_heat_GJ * effective_hp_frac;
+      const furnace_heat_GJ = useful_heat_GJ - hp_heat_GJ;
+      const gas_with_hp = furnace_heat_GJ / eta_f;
+      const gas_cost_hp = gas_with_hp * gasRate;
+
+      // HP electricity use
+      const hp_kWh = cop_heat > 0 ? (hp_heat_GJ * GJ_TO_KWH) / cop_heat : 0;
+      const hp_cost_no_solar = hp_kWh * elecRate;
+
+      // Solar production
+      const solar_kWh = solarKW * solarKWHperKW;
+      const hp_kWh_covered = Math.min(hp_kWh, solar_kWh);
+      const hp_cost_after_solar = (hp_kWh - hp_kWh_covered) * elecRate;
+
+      const total_new_cost = gas_cost_hp + hp_cost_after_solar;
+      const savings = baseline_cost - total_new_cost;
+      const solarCoverage = hp_kWh > 0 ? hp_kWh_covered / hp_kWh : 0;
+      const avgKW = heatingHours > 0 ? hp_kWh / heatingHours : 0;
+
+      // Update UI
+      document.getElementById('results').style.display = 'block';
+
+      const badge = document.getElementById('hpUsageBadge');
+      if (effective_hp_frac === 0) {
+        badge.textContent = 'Note: Gas is cheaper than running the heat pump at these rates.';
+      } else {
+        badge.textContent = 'Dual-fuel: heat pump handles the milder weather, gas backs up the coldest days.';
+      }
+
+      const savingsText = document.getElementById('savingsText');
+      const savingsSub = document.getElementById('savingsSub');
+      const absSavings = Math.abs(savings);
+
+      if (savings >= 0) {
+        savingsText.textContent = `Estimated savings: ${formatMoney(savings)} per year`;
+        savingsSub.textContent = `Compared to heating entirely with your gas furnace.`;
+        savingsText.classList.remove('negative');
+      } else {
+        savingsText.textContent = `Estimated extra cost: ${formatMoney(absSavings)} per year`;
+        savingsSub.textContent = `At these specific rates, gas-only is currently cheaper to run.`;
+        savingsText.classList.add('negative');
+      }
+
+      document.getElementById('baselineCost').textContent = formatMoney(baseline_cost);
+      document.getElementById('gasCostHP').textContent = formatMoney(gas_cost_hp);
+      document.getElementById('hpElecCostNoSolar').textContent = formatMoney(hp_cost_no_solar);
+      document.getElementById('solarKWh').textContent = formatKWh(solar_kWh);
+      document.getElementById('solarCoverage').textContent = formatPercent(solarCoverage);
+      document.getElementById('hpElecCostAfterSolar').textContent = formatMoney(hp_cost_after_solar);
+      document.getElementById('totalNewCost').textContent = formatMoney(total_new_cost);
+
+      document.getElementById('copHeat').textContent = isNaN(cop_heat) ? '-' : cop_heat.toFixed(2);
+      document.getElementById('copBreak').textContent = isNaN(cop_break) ? '-' : cop_break.toFixed(2);
+      document.getElementById('hpShare').textContent = formatPercent(effective_hp_frac);
+      document.getElementById('hpKWh').textContent = formatKWh(hp_kWh);
+      document.getElementById('avgKW').textContent = isNaN(avgKW) ? '-' : avgKW.toFixed(2) + ' kW';
+    }
+  </script>
+</body>
+</html>
